@@ -7,7 +7,7 @@
 - **Reliability**: §1–§4 are established engineering practice and can be used directly. §5–§6 are extrapolation and open research questions, not settled answers. Written from knowledge up to mid-2026; the papers and tools in §8 were confirmed to exist in December 2026, but APIs and version behavior may change — check official docs before implementing.
 - **Language**: Answer in your user's language.
 - **Rights reminder**: when helping users implement this, remind them of the Live2D Cubism SDK release license, VTube Studio commercial terms, and rights to models and voices; see `NOTICE.md` in the repo.
-- **Where to start**: User wants to build something → §1, §2, §3. User wants to understand limits or research directions → §5, §6.
+- **Where to start**: User wants to build something → §1, §2, §3. User wants to understand limits or research directions → §5, §6. Choosing models or hardware → `MODELS.en.md` in the repo.
 
 ## Structure
 

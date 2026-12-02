@@ -10,6 +10,7 @@
 | --- | --- |
 | [spec.zh-TW.md](spec.zh-TW.md)／[spec.en.md](spec.en.md) | 參考規格（中／英） |
 | [RESOURCES.zh-TW.md](RESOURCES.zh-TW.md)／[RESOURCES.en.md](RESOURCES.en.md) | 實際資源清單：開源專案、函式庫、語音合成與辨識、記憶系統、評測基準 |
+| [MODELS.zh-TW.md](MODELS.zh-TW.md)／[MODELS.en.md](MODELS.en.md) | AI 模型指南：模型差異、硬體需求、部署方法、替代方案、授權 |
 | [prototype/](prototype/) | 最小可執行 Python 原型，可選擇連接 VTube Studio |
 | [NOTICE.md](NOTICE.md) | 權益聲明：授權、商標、第三方條款、引用原則 |
 
@@ -20,6 +21,7 @@
 - **整合資料流**：記憶如何回頭決定 Live2D 的表情與語氣
 - **數十年尺度**：記憶拉長後的工程、認知與未解問題
 - **六大研究題**：並針對 R6（幻覺固化）與 R3（語意擁擠）整理 2024～2026 年文獻與設計規則
+- **模型指南**：開源與雲端模型差異、MoE 與量化、各級硬體可跑的模型、Ollama／LM Studio／vLLM 部署、嵌入模型、模型授權風險
 - **原型**：寫入閘門、暫存區、取代不刪除、實體優先檢索、背景寫入、離線整併與矛盾稽核，以及 VTube Studio 熱鍵連接
 
 ## 如何搭配 AI 使用
@@ -76,6 +78,7 @@ A reference spec and minimal prototype for building an AI virtual character that
 | --- | --- |
 | [spec.en.md](spec.en.md) / [spec.zh-TW.md](spec.zh-TW.md) | Reference spec (EN / zh-TW) |
 | [RESOURCES.en.md](RESOURCES.en.md) / [RESOURCES.zh-TW.md](RESOURCES.zh-TW.md) | Practical resources: projects, libraries, TTS/ASR, memory systems, benchmarks |
+| [MODELS.en.md](MODELS.en.md) / [MODELS.zh-TW.md](MODELS.zh-TW.md) | Model guide: differences, hardware, deployment, alternatives, licenses |
 | [prototype/](prototype/) | Minimal runnable Python prototype with optional VTube Studio bridge |
 | [NOTICE.md](NOTICE.md) | Licensing, trademarks, third-party terms, citation policy |
 
@@ -85,6 +88,7 @@ A reference spec and minimal prototype for building an AI virtual character that
 - Long-term memory: six common problems, a four-tier architecture, prompt ordering, record schemas
 - Data flow tying memory and Live2D together
 - Decades-scale memory and six open research questions, with a 2024–2026 literature deep dive on R6 and R3
+- Model guide: open vs cloud, MoE and quantization, what runs on which hardware, deployment with Ollama / LM Studio / vLLM, embeddings, license risks
 - Prototype: write gate, hot buffer, supersede-not-delete, entity-first retrieval, background writes, offline consolidation and contradiction audit, VTube Studio hotkeys
 
 ### Using it with an AI

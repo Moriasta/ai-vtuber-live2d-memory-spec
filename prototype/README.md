@@ -35,7 +35,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-預設連本機 Ollama 的 `qwen2.5:7b`。改用其他服務時設定環境變數：
+預設連本機 Ollama 的 `qwen2.5:7b`（只是範例，依硬體挑選模型請看 [MODELS.zh-TW.md](../MODELS.zh-TW.md)）。改用其他服務時設定環境變數：
 
 ```bash
 export LLM_BASE_URL=https://api.example.com/v1
