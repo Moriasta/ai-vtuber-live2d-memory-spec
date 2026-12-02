@@ -19,6 +19,7 @@
 | §5 | Memory spanning decades | Extrapolation |
 | §6 | Six frontier research questions | Open questions |
 | §7–§8 | Glossary, references | Reference |
+| §9 | Deep dive on R6 and R3, with design rules | Literature + recommendation |
 
 ---
 
@@ -216,5 +217,63 @@ Grouping: R2, R5 mostly engineering; R3, R4 partially solvable; R1, R6 involve p
 | VTube Studio Public API | §2.2 | https://github.com/DenchiSoft/VTubeStudio |
 | PSD2Live | §2.2 auto-rigging | https://github.com/tsunehimatoi/psd2live |
 | Live2D Cubism SDK manual | §2 | https://docs.live2d.com/ |
+| Memory for Autonomous LLM Agents (survey) | §9 R6 | https://arxiv.org/abs/2603.07670 |
+| TRUSTMEM | §9 R6 | https://arxiv.org/abs/2606.25161 |
+| Experience-Following (ACL 2026) | §9 R6 | https://aclanthology.org/2026.acl-long.27/ |
+| MPBench (memory poisoning) | §9 R6 | https://arxiv.org/abs/2606.04329 |
+| Memory lifecycle governance survey | §9 R6 | https://arxiv.org/abs/2604.16548 |
+| Self-Propagating Misalignment | §9 R6 | https://arxiv.org/abs/2610.04083 |
+| LongMemEval | §9 R3 | https://arxiv.org/abs/2410.10813 |
+| MemConflict | §9 R3 | https://arxiv.org/abs/2605.20926 |
+| MINTEVAL | §9 R3 | https://arxiv.org/abs/2605.18565 |
+| MEMOIR | §9 R3 | https://arxiv.org/abs/2611.07631 |
+| MindMemOS | §9 R3 | https://arxiv.org/abs/2608.12428 |
 
 Note: Mem0's open-source library switched in April 2026 to single-pass ADD-only extraction; the ADD/UPDATE/DELETE/NOOP flow described in its paper is no longer the default path. This document cites the design idea, not Mem0's current implementation.
+
+---
+
+## 9. Deep dive: R6 and R3 (literature as of December 2026)
+
+This section maps two open questions onto 2025–2026 research and turns them into concrete design rules. Items marked ✅ are implemented in the prototype (`prototype/`).
+
+### 9.1 R6 hallucination fossilization: findings
+
+| Finding | Source |
+| --- | --- |
+| The central risk of reflective memory is self-reinforcing error: once a wrong conclusion is stored, the agent avoids the situation and never gathers evidence to overturn it | Memory for Autonomous LLM Agents (2026 survey) |
+| Consolidation introduces persistent corruption, omission and hallucination; the challenge has shifted from retaining information to building trustworthy memory | TRUSTMEM (2026) |
+| Agents imitate past experiences; stored errors propagate to later tasks, and evaluator-filtered writes perform clearly better | Experience-Following (ACL 2026) |
+| A single malicious write can influence behavior long-term; agents that write more aggressively are more exploitable | MPBench (2026) |
+| Memory can be poisoned through ordinary queries alone, without direct store access | MINJA (NeurIPS 2025) |
+| Write-gate validation and post-deletion verification are blind spots across every architecture examined; security must be anchored in storage-time provenance, versioning and retention policy | Memory lifecycle governance survey (2026) |
+| An LLM auditor reduced error propagation from 71% to 34%, but not to zero | Self-Propagating Misalignment (2026) |
+
+### 9.2 R6 design rules
+
+1. ✅ **Hot buffer**: new facts go to `pending`, not long-term memory; promoted only when the user repeats or confirms them (the dual-buffer consolidation idea from the survey).
+2. ✅ **Provenance**: tag each record `user_said` / `ai_inferred`; only `user_said` can be promoted.
+3. ✅ **Retrieval count never raises confidence**: `hits` affects decay only.
+4. ✅ **Supersede, don't delete**: changed state sets `valid_to` on the old record.
+5. **Conservative merging**: merge only highly similar records about the same entity; when unsure, link instead.
+6. **Periodic audit**: a background job flags contradictions for the user or an LLM to resolve — no automatic deletion.
+7. **Throttle writes**: don't extract from every sentence; fewer writes, smaller attack surface.
+
+### 9.3 R3 semantic crowding: findings
+
+| Finding | Source |
+| --- | --- |
+| Commercial assistants and long-context LLMs show about a 30% accuracy drop across sustained interactions; evaluation covers extraction, multi-session reasoning, temporal reasoning, knowledge updates and abstention | LongMemEval (2024) |
+| Longer histories, similar distractors and implicit queries degrade performance; failures come from missing supporting memories and from not using what was retrieved | MemConflict (2026) |
+| Memory agents degrade under interference among interconnected memories | MINTEVAL (2026) |
+| Consolidation judges should be conservative: default to no merge; outdated facts are retired reversibly | MEMOIR (2026) |
+| Offline consolidation clusters by entity and touches only recently affected areas; non-destructive updates when identity or time is uncertain | MindMemOS (2026) |
+
+### 9.4 R3 design rules
+
+1. ✅ **Filter by entity first**: tag each record with an `entity`; narrow by entity before scoring.
+2. ✅ **Hybrid scoring**: keyword (BM25) + recency + importance, not similarity alone.
+3. ✅ **Validity filter**: retrieve only current facts (`valid_to` is null) by default.
+4. **Offline consolidation (nightly)**: cluster by entity, merge duplicates, mark stale; leave uncertain cases alone.
+5. **Cap injected memories** (e.g. 8): fewer, better memories reduce interference.
+6. **Measure use, not just recall**: check whether replies actually draw on retrieved memories.

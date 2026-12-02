@@ -10,6 +10,7 @@ A reference spec for building an AI virtual character that **expresses itself th
 | --- | --- |
 | [spec.en.md](spec.en.md) | English |
 | [spec.zh-TW.md](spec.zh-TW.md) | 繁體中文 |
+| [prototype/](prototype/) | Minimal runnable Python prototype (text-only) · 最小可執行原型 |
 
 ## What's inside
 
@@ -17,7 +18,8 @@ A reference spec for building an AI virtual character that **expresses itself th
 - Long-term memory: six common problems, a four-tier memory architecture, prompt ordering, record schemas
 - Data flow tying memory and Live2D together
 - What changes when memory spans decades
-- Six open research questions
+- Six open research questions, with a literature deep dive on R6 (hallucination fossilization) and R3 (semantic crowding)
+- A runnable prototype implementing the core memory rules: write gate, hot buffer, supersede-not-delete, entity-first retrieval, background writes
 
 ## How to use it with an AI
 
@@ -33,4 +35,5 @@ Corrections and pull requests are welcome.
 
 ## License
 
-[CC BY 4.0](LICENSE) — you may share and adapt this work, including commercially, as long as you give appropriate credit.
+- Documents: [CC BY 4.0](LICENSE) — share and adapt, including commercially, with credit.
+- Code in `prototype/`: [MIT](prototype/LICENSE).
