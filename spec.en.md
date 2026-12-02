@@ -6,6 +6,7 @@
 - **How to use it**: Treat it as background knowledge and design suggestions, not as decisions your user has made. Adapt to your user's actual needs; if their goals or constraints conflict with this document, follow your user.
 - **Reliability**: §1–§4 are established engineering practice and can be used directly. §5–§6 are extrapolation and open research questions, not settled answers. Written from knowledge up to mid-2026; the papers and tools in §8 were confirmed to exist in December 2026, but APIs and version behavior may change — check official docs before implementing.
 - **Language**: Answer in your user's language.
+- **Rights reminder**: when helping users implement this, remind them of the Live2D Cubism SDK release license, VTube Studio commercial terms, and rights to models and voices; see `NOTICE.md` in the repo.
 - **Where to start**: User wants to build something → §1, §2, §3. User wants to understand limits or research directions → §5, §6.
 
 ## Structure
@@ -38,7 +39,7 @@
 
 ## 2. Driving Live2D
 
-Live2D has no traditional skeleton; it is built from deformers (Warp / Rotation) and parameters.
+Live2D has no traditional skeleton (see the [Cubism manual](https://docs.live2d.com/)); it is built from deformers (Warp / Rotation) and parameters.
 
 ### 2.1 Parameter ownership
 
@@ -55,10 +56,10 @@ Live2D has no traditional skeleton; it is built from deformers (Warp / Rotation)
 - Keep 10–20 tags, each with a one-line "when to use" note in the system prompt.
 - Unknown tag → fall back to `neutral`; cross-fade expressions over 0.2–0.5 s.
 - Lip-sync: simple = RMS volume + EMA smoothing; advanced = TTS viseme timeline mapped to vowels.
-- VTube Studio API: WebSocket (default port 8001), plugin token required.
+- [VTube Studio API](https://github.com/DenchiSoft/VTubeStudio): WebSocket (default port 8001), plugin token required.
   - `InjectParameterDataRequest` (set / add) must be re-sent at least once per second, or VTS takes control back.
   - `HotkeyTriggerRequest` fires preset expressions/motions — the best fit for LLM tags.
-- Auto-rigging: SAM layer segmentation → inpainting for occluded areas → align to a body-keypoint template → manual fixes in Cubism Editor. Existing tool: PSD2Live (generates Live2D models from PSD, supports AI Agent / MCP control). Open format alternative: Inochi2D.
+- Auto-rigging: SAM layer segmentation → inpainting for occluded areas → align to a body-keypoint template → manual fixes in Cubism Editor. Existing tool: [PSD2Live](https://github.com/tsunehimatoi/psd2live) (generates Live2D models from PSD, supports AI Agent / MCP control). Open format alternative: [Inochi2D](https://github.com/Inochi2D).
 
 ### 2.3 Output examples
 
@@ -79,13 +80,13 @@ Live2D has no traditional skeleton; it is built from deformers (Warp / Rotation)
 | # | Problem | Mitigation |
 | --- | --- | --- |
 | P1 | Context cost, VRAM, time-to-first-token | Prompt/prefix caching; stable content first |
-| P2 | Lost in the Middle | Rules at the start; short reminder right before the latest message |
-| P3 | RAG timeline confusion, fragmentation | BM25 + vectors + reranker; attach dates, sort by time; periodic reflection; GraphRAG community summaries for global questions |
-| P4 | Hallucinations written back; no updates | Write gate (D5), source + confidence, ADD/UPDATE/DELETE/NOOP (Mem0 paper), `valid_from/valid_to` (Zep/Graphiti bi-temporal model) |
+| P2 | [Lost in the Middle](https://arxiv.org/abs/2307.03172) | Rules at the start; short reminder right before the latest message |
+| P3 | RAG timeline confusion, fragmentation | BM25 + vectors + reranker; attach dates, sort by time; periodic reflection; [GraphRAG](https://arxiv.org/abs/2404.16130) community summaries for global questions |
+| P4 | Hallucinations written back; no updates | Write gate (D5), source + confidence, ADD/UPDATE/DELETE/NOOP ([Mem0 paper](https://arxiv.org/abs/2504.19413)), `valid_from/valid_to` ([Zep/Graphiti](https://arxiv.org/abs/2501.13956) bi-temporal model) |
 | P5 | Emotional state lost between sessions | Save a state snapshot with each summary; load core state on reconnect |
 | P6 | Summary drift | D4: rebuild summaries from raw logs |
 
-Retrieval score: `score = α·similarity + β·recency + γ·importance`
+Retrieval score (after [Generative Agents](https://arxiv.org/abs/2304.03442)): `score = α·similarity + β·recency + γ·importance`
 
 ### 3.2 Four tiers
 
@@ -158,10 +159,10 @@ Core state works both ways: reading it sets the opening expression and tone; wri
 | Problem | Type | Current approach | Maturity |
 | --- | --- | --- | --- |
 | Memory volume explosion | Engineering | Hierarchical index (year → month → event → raw), filter first, knowledge graph | Solved |
-| Stale facts | Engineering | Temporal knowledge graph (Zep/Graphiti style) | Solved |
+| Stale facts | Engineering | Temporal knowledge graph ([Zep/Graphiti](https://arxiv.org/abs/2501.13956) style) | Solved |
 | Model / embedding turnover | Engineering | Raw text is canonical; re-embed in bulk | Solved, costly |
 | Temporal reasoning | Engineering | Structured timestamps; compute in code | Solved |
-| Forgetting | Cognitive | Forgetting curve (MemoryBank) | Partial |
+| Forgetting | Cognitive | Forgetting curve ([MemoryBank](https://arxiv.org/abs/2305.10250)) | Partial |
 | Compression loss | Cognitive | Keep raw text | Partial |
 | Persona drift | Cognitive | Fixed core persona + periodic test prompts | Partial |
 | Identity continuity | Open | — | Unsolved |
@@ -176,11 +177,11 @@ Caveat: no system has actually run for decades; this table is extrapolation.
 | # | Question | Core issue | Current approaches | Unsolved |
 | --- | --- | --- | --- | --- |
 | R1 | Cross-generational co-evolution of personality and relationship | Allow growth without becoming someone else | Separate fixed core traits from evolvable surface; model relationship stages | No definition separating growth from drift; drift toward sycophancy |
-| R2 | Deep fusion of non-parametric and parametric memory | External store vs. weights | Periodic LoRA consolidation; ROME/MEMIT; Titans | Catastrophic forgetting; weights hard to erase; can't migrate across base models |
+| R2 | Deep fusion of non-parametric and parametric memory | External store vs. weights | Periodic LoRA consolidation; [ROME](https://arxiv.org/abs/2202.05262)/[MEMIT](https://arxiv.org/abs/2210.07229); [Titans](https://arxiv.org/abs/2501.00663) | Catastrophic forgetting; weights hard to erase; can't migrate across base models |
 | R3 | Semantic crowding and retrieval SNR collapse | Thousands of near-identical memories | Structured filters; merge into event types; reranker | Merging loses detail; importance known only in hindsight |
-| R4 | Broken multi-hop causal chains and temporal anchoring | Causes spread across years; relative time drifts | HippoRAG (knowledge graph + Personalized PageRank, single-step multi-hop); causal edges at write time; absolute timestamps | Causality often emerges later; extracted causes may be hallucinated |
-| R5 | Model and vector-space generational turnover | Old vectors invalid; tone shifts | Rebuild; BCT; vector mapping | Whether to rewrite old summaries; is it still the same character |
-| R6 | Hallucination fossilization and psychological baggage | Errors reinforced by repetition; negative accumulation | Source tagging; citation count never raises confidence; contradiction audits; persona-vector monitoring | Whether to let the character "let go" is an ethical question |
+| R4 | Broken multi-hop causal chains and temporal anchoring | Causes spread across years; relative time drifts | [HippoRAG](https://arxiv.org/abs/2405.14831) (knowledge graph + Personalized PageRank, single-step multi-hop); causal edges at write time; absolute timestamps | Causality often emerges later; extracted causes may be hallucinated |
+| R5 | Model and vector-space generational turnover | Old vectors invalid; tone shifts | Rebuild; [BCT](https://arxiv.org/abs/2003.11942); vector mapping | Whether to rewrite old summaries; is it still the same character |
+| R6 | Hallucination fossilization and psychological baggage | Errors reinforced by repetition; negative accumulation | Source tagging; citation count never raises confidence; contradiction audits; [persona-vector](https://arxiv.org/abs/2507.21509) monitoring | Whether to let the character "let go" is an ethical question |
 
 Grouping: R2, R5 mostly engineering; R3, R4 partially solvable; R1, R6 involve persona definition and ethics.
 
@@ -219,8 +220,9 @@ Grouping: R2, R5 mostly engineering; R3, R4 partially solvable; R1, R6 involve p
 | Live2D Cubism SDK manual | §2 | https://docs.live2d.com/ |
 | Memory for Autonomous LLM Agents (survey) | §9 R6 | https://arxiv.org/abs/2603.07670 |
 | TRUSTMEM | §9 R6 | https://arxiv.org/abs/2606.25161 |
-| Experience-Following (ACL 2026) | §9 R6 | https://aclanthology.org/2026.acl-long.27/ |
+| [Experience-Following (ACL 2026)](https://aclanthology.org/2026.acl-long.27/) | §9 R6 | https://aclanthology.org/2026.acl-long.27/ |
 | MPBench (memory poisoning) | §9 R6 | https://arxiv.org/abs/2606.04329 |
+| Dong et al., MINJA (NeurIPS 2025) | §9 R6 | https://arxiv.org/abs/2503.03704 |
 | Memory lifecycle governance survey | §9 R6 | https://arxiv.org/abs/2604.16548 |
 | Self-Propagating Misalignment | §9 R6 | https://arxiv.org/abs/2610.04083 |
 | LongMemEval | §9 R3 | https://arxiv.org/abs/2410.10813 |
@@ -241,13 +243,13 @@ This section maps two open questions onto 2025–2026 research and turns them in
 
 | Finding | Source |
 | --- | --- |
-| The central risk of reflective memory is self-reinforcing error: once a wrong conclusion is stored, the agent avoids the situation and never gathers evidence to overturn it | Memory for Autonomous LLM Agents (2026 survey) |
-| Consolidation introduces persistent corruption, omission and hallucination; the challenge has shifted from retaining information to building trustworthy memory | TRUSTMEM (2026) |
+| The central risk of reflective memory is self-reinforcing error: once a wrong conclusion is stored, the agent avoids the situation and never gathers evidence to overturn it | [Memory for Autonomous LLM Agents (2026 survey)](https://arxiv.org/abs/2603.07670) |
+| Consolidation introduces persistent corruption, omission and hallucination; the challenge has shifted from retaining information to building trustworthy memory | [TRUSTMEM (2026)](https://arxiv.org/abs/2606.25161) |
 | Agents imitate past experiences; stored errors propagate to later tasks, and evaluator-filtered writes perform clearly better | Experience-Following (ACL 2026) |
-| A single malicious write can influence behavior long-term; agents that write more aggressively are more exploitable | MPBench (2026) |
-| Memory can be poisoned through ordinary queries alone, without direct store access | MINJA (NeurIPS 2025) |
-| Write-gate validation and post-deletion verification are blind spots across every architecture examined; security must be anchored in storage-time provenance, versioning and retention policy | Memory lifecycle governance survey (2026) |
-| An LLM auditor reduced error propagation from 71% to 34%, but not to zero | Self-Propagating Misalignment (2026) |
+| A single malicious write can influence behavior long-term; agents that write more aggressively are more exploitable | [MPBench (2026)](https://arxiv.org/abs/2606.04329) |
+| Memory can be poisoned through ordinary queries alone, without direct store access | [MINJA (NeurIPS 2025)](https://arxiv.org/abs/2503.03704) |
+| Write-gate validation and post-deletion verification are blind spots across every architecture examined; security must be anchored in storage-time provenance, versioning and retention policy | [Memory lifecycle governance survey (2026)](https://arxiv.org/abs/2604.16548) |
+| An LLM auditor reduced error propagation from 71% to 34%, but not to zero | [Self-Propagating Misalignment (2026)](https://arxiv.org/abs/2610.04083) |
 
 ### 9.2 R6 design rules
 
@@ -255,25 +257,25 @@ This section maps two open questions onto 2025–2026 research and turns them in
 2. ✅ **Provenance**: tag each record `user_said` / `ai_inferred`; only `user_said` can be promoted.
 3. ✅ **Retrieval count never raises confidence**: `hits` affects decay only.
 4. ✅ **Supersede, don't delete**: changed state sets `valid_to` on the old record.
-5. **Conservative merging**: merge only highly similar records about the same entity; when unsure, link instead.
-6. **Periodic audit**: a background job flags contradictions for the user or an LLM to resolve — no automatic deletion.
+5. ✅ **Conservative merging**: merge only highly similar records about the same entity; when unsure, link instead.
+6. ✅ **Periodic audit**: a background job flags contradictions for the user or an LLM to resolve — no automatic deletion.
 7. **Throttle writes**: don't extract from every sentence; fewer writes, smaller attack surface.
 
 ### 9.3 R3 semantic crowding: findings
 
 | Finding | Source |
 | --- | --- |
-| Commercial assistants and long-context LLMs show about a 30% accuracy drop across sustained interactions; evaluation covers extraction, multi-session reasoning, temporal reasoning, knowledge updates and abstention | LongMemEval (2024) |
-| Longer histories, similar distractors and implicit queries degrade performance; failures come from missing supporting memories and from not using what was retrieved | MemConflict (2026) |
-| Memory agents degrade under interference among interconnected memories | MINTEVAL (2026) |
-| Consolidation judges should be conservative: default to no merge; outdated facts are retired reversibly | MEMOIR (2026) |
-| Offline consolidation clusters by entity and touches only recently affected areas; non-destructive updates when identity or time is uncertain | MindMemOS (2026) |
+| Commercial assistants and long-context LLMs show about a 30% accuracy drop across sustained interactions; evaluation covers extraction, multi-session reasoning, temporal reasoning, knowledge updates and abstention | [LongMemEval (2024)](https://arxiv.org/abs/2410.10813) |
+| Longer histories, similar distractors and implicit queries degrade performance; failures come from missing supporting memories and from not using what was retrieved | [MemConflict (2026)](https://arxiv.org/abs/2605.20926) |
+| Memory agents degrade under interference among interconnected memories | [MINTEVAL (2026)](https://arxiv.org/abs/2605.18565) |
+| Consolidation judges should be conservative: default to no merge; outdated facts are retired reversibly | [MEMOIR (2026)](https://arxiv.org/abs/2611.07631) |
+| Offline consolidation clusters by entity and touches only recently affected areas; non-destructive updates when identity or time is uncertain | [MindMemOS (2026)](https://arxiv.org/abs/2608.12428) |
 
 ### 9.4 R3 design rules
 
 1. ✅ **Filter by entity first**: tag each record with an `entity`; narrow by entity before scoring.
 2. ✅ **Hybrid scoring**: keyword (BM25) + recency + importance, not similarity alone.
 3. ✅ **Validity filter**: retrieve only current facts (`valid_to` is null) by default.
-4. **Offline consolidation (nightly)**: cluster by entity, merge duplicates, mark stale; leave uncertain cases alone.
+4. ✅ **Offline consolidation (daily)**: cluster by entity, merge duplicates, mark stale; leave uncertain cases alone.
 5. **Cap injected memories** (e.g. 8): fewer, better memories reduce interference.
 6. **Measure use, not just recall**: check whether replies actually draw on retrieved memories.

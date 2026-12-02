@@ -7,6 +7,9 @@ from functools import wraps
 from pathlib import Path
 
 PENDING_TTL_DAYS = 14
+DUP_SIM = 0.85
+NEGATIONS = ("不", "沒", "別", "非", "無", "不再", "已經不", "not ", "no ", "never ", "don't ", "doesn't ")
+CONSOLIDATE_EVERY = 86400
 PROMOTE_SIM = 0.6
 MAX_INJECT = 8
 
@@ -68,6 +71,9 @@ class Memory:
             id INTEGER PRIMARY KEY, content TEXT, entity TEXT, source TEXT,
             status TEXT, confidence REAL, importance REAL, hits INTEGER DEFAULT 0,
             created_at REAL, last_used REAL, valid_to REAL, superseded_by INTEGER);
+        CREATE TABLE IF NOT EXISTS conflicts (
+            id INTEGER PRIMARY KEY, a INTEGER, b INTEGER, status TEXT DEFAULT 'open', ts REAL);
+        CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
         CREATE TABLE IF NOT EXISTS summaries (
             id INTEGER PRIMARY KEY, session TEXT, content TEXT, state TEXT, ts REAL);
         """)
@@ -189,3 +195,66 @@ class Memory:
         else:
             rows = self.db.execute("SELECT * FROM memories WHERE status=? AND valid_to IS NULL ORDER BY id", (status,))
         return [dict(r) for r in rows]
+
+    @locked
+    def due_for_consolidation(self):
+        r = self.db.execute("SELECT value FROM meta WHERE key='last_consolidated'").fetchone()
+        return not r or time.time() - float(r["value"]) > CONSOLIDATE_EVERY
+
+    @locked
+    def consolidate(self):
+        facts = self.active()
+        groups = {}
+        for f in facts:
+            groups.setdefault(f["entity"] or "", []).append(f)
+        merged, flagged = 0, 0
+        now = time.time()
+        known = {(r["a"], r["b"]) for r in self.db.execute("SELECT a, b FROM conflicts")}
+        retired = set()
+        for items in groups.values():
+            items.sort(key=lambda f: f["created_at"])
+            for i, old in enumerate(items):
+                for new in items[i + 1:]:
+                    if old["id"] in retired or new["id"] in retired:
+                        continue
+                    ov = overlap(old["content"], new["content"])
+                    neg_diff = has_negation(old["content"]) != has_negation(new["content"])
+                    if ov >= DUP_SIM and not neg_diff:
+                        self.db.execute(
+                            "UPDATE memories SET valid_to=?, superseded_by=? WHERE id=?", (now, new["id"], old["id"]))
+                        self.db.execute(
+                            "UPDATE memories SET importance=MAX(importance, ?) WHERE id=?", (old["importance"], new["id"]))
+                        retired.add(old["id"])
+                        merged += 1
+                    elif ov >= 0.4 and neg_diff and (old["id"], new["id"]) not in known:
+                        self.db.execute("INSERT INTO conflicts (a, b, ts) VALUES (?,?,?)", (old["id"], new["id"], now))
+                        flagged += 1
+        self.db.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('last_consolidated', ?)", (str(now),))
+        self.db.commit()
+        return merged, flagged
+
+    @locked
+    def open_conflicts(self):
+        rows = self.db.execute("""
+            SELECT c.id, a.id AS a_id, a.content AS a_text, b.id AS b_id, b.content AS b_text
+            FROM conflicts c JOIN memories a ON a.id=c.a JOIN memories b ON b.id=c.b
+            WHERE c.status='open' AND a.valid_to IS NULL AND b.valid_to IS NULL ORDER BY c.id""")
+        return [dict(r) for r in rows]
+
+    @locked
+    def resolve(self, cid, keep):
+        c = self.db.execute("SELECT * FROM conflicts WHERE id=? AND status='open'", (cid,)).fetchone()
+        if not c or keep not in (c["a"], c["b"], 0):
+            return False
+        now = time.time()
+        if keep:
+            drop = c["b"] if keep == c["a"] else c["a"]
+            self.db.execute("UPDATE memories SET valid_to=?, superseded_by=? WHERE id=?", (now, keep, drop))
+        self.db.execute("UPDATE conflicts SET status=? WHERE id=?", ("resolved" if keep else "both_kept", cid))
+        self.db.commit()
+        return True
+
+
+def has_negation(text):
+    t = text.lower()
+    return any(n in t for n in NEGATIONS)

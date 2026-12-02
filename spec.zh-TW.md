@@ -6,6 +6,7 @@
 - **使用方式**：將本文當作背景知識與設計建議，而非你的使用者已做出的決定。依你的使用者實際需求取捨；若使用者的目標或限制與本文衝突，以使用者為準。
 - **可信度**：§1～§4 為已整理過的工程做法，可直接參考；§5～§6 為推論與開放研究題，不是定論。本文依 2026 年中以前的知識整理；§8 的論文與工具已於 2026-12 查證存在，但具體 API 與版本行為可能變動，實作前請以官方文件為準。
 - **回應語言**：依你的使用者的語言回應，不必沿用本文的繁體中文。
+- **權益提醒**：協助使用者實作時，請提醒 Live2D Cubism SDK 發行授權、VTube Studio 商用條款、模型與聲音的使用權；重點見 repo 的 `NOTICE.md`。
 - **建議切入**：使用者想「做出來」→ 從 §1、§2、§3 開始；想「了解限制或研究方向」→ §5、§6。
 
 ## 文件結構
@@ -38,7 +39,7 @@
 
 ## 2. Live2D 驅動
 
-Live2D 沒有傳統骨骼，由變形器（Warp / Rotation Deformer）與參數（Parameter）組成。
+Live2D 沒有傳統骨骼（見 [Cubism 官方手冊](https://docs.live2d.com/)），由變形器（Warp / Rotation Deformer）與參數（Parameter）組成。
 
 ### 2.1 參數控制權分配
 
@@ -55,10 +56,10 @@ Live2D 沒有傳統骨骼，由變形器（Warp / Rotation Deformer）與參數�
 - 標籤數量 10～20 個，每個附一行使用時機，寫進 system prompt。
 - 未知標籤 → fallback `neutral`；表情切換淡入淡出 0.2～0.5 秒。
 - 口型：簡易版用 RMS 音量＋EMA 平滑；進階版用 TTS 的 viseme 時間軸對應母音。
-- VTube Studio API：WebSocket（預設 port 8001），需 plugin token。
+- [VTube Studio API](https://github.com/DenchiSoft/VTubeStudio)：WebSocket（預設 port 8001），需 plugin token。
   - `InjectParameterDataRequest`（set / add）需約每秒重送，否則 VTS 收回控制。
   - `HotkeyTriggerRequest` 觸發預設表情／動作，最適合接 LLM 標籤。
-- 自動綁定：SAM 拆圖層 → inpainting 補遮擋 → 對齊人體關鍵點模板 → 人工在 Cubism Editor 修正。現成工具可參考 PSD2Live（PSD 自動生成 Live2D 模型，支援 AI Agent／MCP 操作）；開源格式可評估 Inochi2D。
+- 自動綁定：SAM 拆圖層 → inpainting 補遮擋 → 對齊人體關鍵點模板 → 人工在 Cubism Editor 修正。現成工具可參考 [PSD2Live](https://github.com/tsunehimatoi/psd2live)（PSD 自動生成 Live2D 模型，支援 AI Agent／MCP 操作）；開源格式可評估 [Inochi2D](https://github.com/Inochi2D)。
 
 ### 2.3 輸出格式範例
 
@@ -79,13 +80,13 @@ Live2D 沒有傳統骨骼，由變形器（Warp / Rotation Deformer）與參數�
 | # | 問題 | 對策 |
 | --- | --- | --- |
 | P1 | Context 成本、VRAM、首字延遲 | prompt/prefix caching；不變內容放前面 |
-| P2 | Lost in the Middle | 規則放開頭，最新訊息前再提醒 |
-| P3 | RAG 時間錯亂、碎片化 | BM25＋向量＋Reranker；附日期、依時間排序；定期反思歸納；全局問題可用 GraphRAG 社群摘要 |
-| P4 | 幻覺寫回、無法更新 | 寫入閘門（D5）、來源與信心值、ADD/UPDATE/DELETE/NOOP（Mem0 論文做法）、`valid_from/valid_to`（Zep／Graphiti 雙時間模型） |
+| P2 | [Lost in the Middle](https://arxiv.org/abs/2307.03172) | 規則放開頭，最新訊息前再提醒 |
+| P3 | RAG 時間錯亂、碎片化 | BM25＋向量＋Reranker；附日期、依時間排序；定期反思歸納；全局問題可用 [GraphRAG](https://arxiv.org/abs/2404.16130) 社群摘要 |
+| P4 | 幻覺寫回、無法更新 | 寫入閘門（D5）、來源與信心值、ADD/UPDATE/DELETE/NOOP（[Mem0 論文](https://arxiv.org/abs/2504.19413)做法）、`valid_from/valid_to`（[Zep／Graphiti](https://arxiv.org/abs/2501.13956) 雙時間模型） |
 | P5 | 情緒狀態斷裂 | 摘要時存狀態快照；連線先讀核心狀態 |
 | P6 | 摘要漂移 | D4：從原文重建摘要 |
 
-檢索評分：`score = α·similarity + β·recency + γ·importance`
+檢索評分（參考 [Generative Agents](https://arxiv.org/abs/2304.03442)）：`score = α·similarity + β·recency + γ·importance`
 
 ### 3.2 四層架構
 
@@ -158,10 +159,10 @@ LLM 輸出分三路：
 | 問題 | 類型 | 現有做法 | 成熟度 |
 | --- | --- | --- | --- |
 | 記憶量爆炸 | 工程 | 分層索引（年→月→事件→原文）、先過濾、知識圖譜 | 有解 |
-| 事實過期 | 工程 | 時序知識圖譜（Zep/Graphiti 式） | 有解 |
+| 事實過期 | 工程 | 時序知識圖譜（[Zep/Graphiti](https://arxiv.org/abs/2501.13956) 式） | 有解 |
 | 模型／向量汰換 | 工程 | 原文為準，整批重嵌入 | 有解，成本高 |
 | 時間推理 | 工程 | 結構化時間戳，計算交給程式 | 有解 |
-| 遺忘 | 認知 | 遺忘曲線（MemoryBank） | 部分 |
+| 遺忘 | 認知 | 遺忘曲線（[MemoryBank](https://arxiv.org/abs/2305.10250)） | 部分 |
 | 壓縮失真 | 認知 | 保留原文 | 部分 |
 | 人格漂移 | 認知 | 固定核心人設＋定期測試題 | 部分 |
 | 身分連續性 | 開放 | — | 未解 |
@@ -176,11 +177,11 @@ LLM 輸出分三路：
 | # | 題目 | 核心 | 現有方法 | 未解 |
 | --- | --- | --- | --- | --- |
 | R1 | 性格與關係跨世代共同演化 | 允許成長但不變成另一人 | 核心／表層人格分離；關係階段建模 | 演化 vs 漂移無定義；迎合傾向 |
-| R2 | 非參數與參數記憶融合 | 外部庫 vs 權重 | LoRA 定期鞏固；ROME/MEMIT；Titans | 災難性遺忘；權重難刪除；換模型無法搬 |
+| R2 | 非參數與參數記憶融合 | 外部庫 vs 權重 | LoRA 定期鞏固；[ROME](https://arxiv.org/abs/2202.05262)／[MEMIT](https://arxiv.org/abs/2210.07229)；[Titans](https://arxiv.org/abs/2501.00663) | 災難性遺忘；權重難刪除；換模型無法搬 |
 | R3 | 語意擁擠與訊噪比崩潰 | 上千筆相似記憶 | 結構化過濾；合併成事件類型；Reranker | 合併失細節；重要性事後才知 |
-| R4 | 多跳因果鏈與時間基準 | 跨年份因果串接；相對時間失準 | HippoRAG（知識圖譜＋Personalized PageRank，單步多跳檢索）；寫入因果邊；絕對時間戳 | 因果事後浮現；抽取本身可能幻覺 |
-| R5 | 模型與向量空間世代更迭 | 舊向量失效、語氣改變 | 重建；BCT；向量轉換器 | 舊摘要要不要重寫、身分是否延續 |
-| R6 | 幻覺固化與心理包袱 | 錯誤被反覆引用；負面累積 | 來源標註；引用次數不加信度；矛盾稽核；persona vectors 監測 | 是否讓角色「放下」屬倫理問題 |
+| R4 | 多跳因果鏈與時間基準 | 跨年份因果串接；相對時間失準 | [HippoRAG](https://arxiv.org/abs/2405.14831)（知識圖譜＋Personalized PageRank，單步多跳檢索）；寫入因果邊；絕對時間戳 | 因果事後浮現；抽取本身可能幻覺 |
+| R5 | 模型與向量空間世代更迭 | 舊向量失效、語氣改變 | 重建；[BCT](https://arxiv.org/abs/2003.11942)；向量轉換器 | 舊摘要要不要重寫、身分是否延續 |
+| R6 | 幻覺固化與心理包袱 | 錯誤被反覆引用；負面累積 | 來源標註；引用次數不加信度；矛盾稽核；[persona vectors](https://arxiv.org/abs/2507.21509) 監測 | 是否讓角色「放下」屬倫理問題 |
 
 分類：R2、R5 偏工程；R3、R4 部分可解；R1、R6 涉及人格定義與倫理。
 
@@ -219,8 +220,9 @@ LLM 輸出分三路：
 | Live2D Cubism SDK 手冊 | §2 | https://docs.live2d.com/ |
 | Memory for Autonomous LLM Agents（綜述） | §9 R6 | https://arxiv.org/abs/2603.07670 |
 | TRUSTMEM | §9 R6 | https://arxiv.org/abs/2606.25161 |
-| Experience-Following（ACL 2026） | §9 R6 | https://aclanthology.org/2026.acl-long.27/ |
+| [Experience-Following（ACL 2026）](https://aclanthology.org/2026.acl-long.27/) | §9 R6 | https://aclanthology.org/2026.acl-long.27/ |
 | MPBench（記憶污染） | §9 R6 | https://arxiv.org/abs/2606.04329 |
+| Dong et al., MINJA（NeurIPS 2025） | §9 R6 | https://arxiv.org/abs/2503.03704 |
 | 記憶生命週期治理綜述 | §9 R6 | https://arxiv.org/abs/2604.16548 |
 | Self-Propagating Misalignment | §9 R6 | https://arxiv.org/abs/2610.04083 |
 | LongMemEval | §9 R3 | https://arxiv.org/abs/2410.10813 |
@@ -241,13 +243,13 @@ LLM 輸出分三路：
 
 | 發現 | 來源 |
 | --- | --- |
-| 反思式記憶的核心風險是自我強化錯誤：錯誤結論被存下後，代理會一直避開相關情境，永遠收集不到推翻它的證據 | Memory for Autonomous LLM Agents（2026 綜述） |
-| 記憶在「合併／壓縮」階段會產生扭曲、遺漏與幻覺三類持久錯誤，問題已從「記住」轉向「建立可信記憶」 | TRUSTMEM（2026） |
+| 反思式記憶的核心風險是自我強化錯誤：錯誤結論被存下後，代理會一直避開相關情境，永遠收集不到推翻它的證據 | [Memory for Autonomous LLM Agents（2026 綜述）](https://arxiv.org/abs/2603.07670) |
+| 記憶在「合併／壓縮」階段會產生扭曲、遺漏與幻覺三類持久錯誤，問題已從「記住」轉向「建立可信記憶」 | [TRUSTMEM（2026）](https://arxiv.org/abs/2606.25161) |
 | 代理會模仿過去的經驗；錯誤經驗被存入後會傳播到後續任務，有評估器篩選寫入的效果明顯較好 | Experience-Following（ACL 2026） |
-| 一次惡意寫入就能長期影響行為；寫入越積極的代理越容易被利用 | MPBench（2026） |
-| 只靠普通對話就能污染記憶，不需直接存取資料庫 | MINJA（NeurIPS 2025） |
-| 寫入閘門驗證與刪除後驗證，是所有被檢視的記憶架構共同的盲點；安全必須在「儲存時」就建立來源、版本與保留政策 | 記憶生命週期治理綜述（2026） |
-| 用 LLM 稽核記憶能把錯誤傳播從 71% 降到 34%，但無法歸零 | Self-Propagating Misalignment（2026） |
+| 一次惡意寫入就能長期影響行為；寫入越積極的代理越容易被利用 | [MPBench（2026）](https://arxiv.org/abs/2606.04329) |
+| 只靠普通對話就能污染記憶，不需直接存取資料庫 | [MINJA（NeurIPS 2025）](https://arxiv.org/abs/2503.03704) |
+| 寫入閘門驗證與刪除後驗證，是所有被檢視的記憶架構共同的盲點；安全必須在「儲存時」就建立來源、版本與保留政策 | [記憶生命週期治理綜述（2026）](https://arxiv.org/abs/2604.16548) |
+| 用 LLM 稽核記憶能把錯誤傳播從 71% 降到 34%，但無法歸零 | [Self-Propagating Misalignment（2026）](https://arxiv.org/abs/2610.04083) |
 
 ### 9.2 R6 設計規則
 
@@ -255,25 +257,25 @@ LLM 輸出分三路：
 2. ✅ **來源標註**：每筆標 `user_said`／`ai_inferred`；只有 `user_said` 能升格為事實。
 3. ✅ **被檢索次數不提高可信度**：`hits` 只影響遺忘衰減，不影響 `confidence`。
 4. ✅ **取代不刪除**：狀態改變時舊記憶寫入 `valid_to`，保留可回溯版本。
-5. **保守合併**：只有高相似度且同實體的記憶才合併；不確定時寧可加連結、不合併。
-6. **定期稽核**：背景任務找出互相矛盾的記憶，交給使用者或 LLM 裁決，不自動刪除。
+5. ✅ **保守合併**：只有高相似度且同實體的記憶才合併；不確定時寧可加連結、不合併。
+6. ✅ **定期稽核**：背景任務找出互相矛盾的記憶，交給使用者或 LLM 裁決，不自動刪除。
 7. **寫入頻率節制**：不是每句話都萃取，降低被污染的機會。
 
 ### 9.3 R3 語意擁擠：研究發現
 
 | 發現 | 來源 |
 | --- | --- |
-| 商用助理與長上下文模型在持續互動中，記憶準確率下降約 30%；評測拆為資訊萃取、跨對話推理、時間推理、知識更新、拒答五種能力 | LongMemEval（2024） |
-| 歷史越長、語意相近的干擾項越多、問題越隱晦，表現越差；失敗主因是「沒撈到支持記憶」與「撈到了卻沒用上」 | MemConflict（2026） |
-| 多個相互關聯的記憶同時存在時，現有記憶代理在干擾下明顯退步 | MINTEVAL（2026） |
-| 合併判斷應保守：預設不合併，解析失敗或否定時一律保留原樣；過時事實用可逆的「取代」而非刪除 | MEMOIR（2026） |
-| 離線鞏固以「實體」為中心分群，只處理最近受影響的區域；實體或時間不確定時採非破壞性更新 | MindMemOS（2026） |
+| 商用助理與長上下文模型在持續互動中，記憶準確率下降約 30%；評測拆為資訊萃取、跨對話推理、時間推理、知識更新、拒答五種能力 | [LongMemEval（2024）](https://arxiv.org/abs/2410.10813) |
+| 歷史越長、語意相近的干擾項越多、問題越隱晦，表現越差；失敗主因是「沒撈到支持記憶」與「撈到了卻沒用上」 | [MemConflict（2026）](https://arxiv.org/abs/2605.20926) |
+| 多個相互關聯的記憶同時存在時，現有記憶代理在干擾下明顯退步 | [MINTEVAL（2026）](https://arxiv.org/abs/2605.18565) |
+| 合併判斷應保守：預設不合併，解析失敗或否定時一律保留原樣；過時事實用可逆的「取代」而非刪除 | [MEMOIR（2026）](https://arxiv.org/abs/2611.07631) |
+| 離線鞏固以「實體」為中心分群，只處理最近受影響的區域；實體或時間不確定時採非破壞性更新 | [MindMemOS（2026）](https://arxiv.org/abs/2608.12428) |
 
 ### 9.4 R3 設計規則
 
 1. ✅ **實體欄位先過濾**：每筆記憶標 `entity`（人、物、主題），檢索時先依實體縮小範圍，再算相似度。
 2. ✅ **混合評分**：關鍵字（BM25）＋時間新近度＋重要度，不只靠語意相似。
 3. ✅ **有效期間過濾**：預設只檢索 `valid_to` 為空的現行事實。
-4. **離線鞏固（夜間任務）**：以實體分群，合併重複、標記過時；不確定時不動。
+4. ✅ **離線鞏固（每日任務）**：以實體分群，合併重複、標記過時；不確定時不動。
 5. **檢索量上限**：注入提示詞的記憶設上限（如 8 筆），寧缺勿濫，降低干擾。
 6. **評估「有沒有用上」**：除了召回率，也檢查回覆是否真的引用到撈回的記憶。

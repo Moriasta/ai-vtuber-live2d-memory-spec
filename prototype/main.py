@@ -149,6 +149,10 @@ def main():
     DEBUG = "--debug" in sys.argv
     mem, llm = Memory(), make_llm()
     mem.expire_pending()
+    if mem.due_for_consolidation():
+        merged, flagged = mem.consolidate()
+        if merged or flagged:
+            print(f"[整併] 合併 {merged} 筆重複記憶，發現 {flagged} 組可能矛盾（輸入 /conflicts 查看）")
     writer = Writer(mem, llm)
     writer.start()
     vts = None
@@ -172,7 +176,23 @@ def main():
         if not user:
             continue
         if user == "/help":
-            print("/mem 長期記憶　/pending 暫存區　/history 已被取代的記憶　/state 核心狀態　/hotkeys VTS 對應　/quit 結束")
+            print("/mem 長期記憶　/pending 暫存區　/history 已被取代的記憶　/state 核心狀態　/consolidate 整併　/conflicts 矛盾　/hotkeys VTS 對應　/quit 結束")
+            continue
+        if user == "/consolidate":
+            merged, flagged = mem.consolidate()
+            print(f"合併 {merged} 筆重複記憶，新增 {flagged} 組可能矛盾"); continue
+        if user == "/conflicts":
+            rows = mem.open_conflicts()
+            print(f"\n— 待確認的矛盾（{len(rows)} 組）—")
+            for r in rows:
+                print(f"  [{r['id']}] #{r['a_id']} {r['a_text']}\n       #{r['b_id']} {r['b_text']}")
+            if rows:
+                print("用 /resolve 組號 要保留的記憶編號（填 0 表示兩筆都保留）")
+            continue
+        if user.startswith("/resolve"):
+            parts = user.split()
+            ok = len(parts) == 3 and parts[1].isdigit() and parts[2].isdigit() and mem.resolve(int(parts[1]), int(parts[2]))
+            print("已處理（被取代的記憶仍保留在 /history）" if ok else "格式：/resolve 組號 記憶編號")
             continue
         if user == "/hotkeys":
             if vts and not vts.error:
