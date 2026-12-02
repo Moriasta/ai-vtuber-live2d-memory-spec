@@ -1,3 +1,4 @@
+import os
 import queue
 import sys
 import threading
@@ -150,6 +151,12 @@ def main():
     mem.expire_pending()
     writer = Writer(mem, llm)
     writer.start()
+    vts = None
+    if "--vts" in sys.argv:
+        from vts import VTS
+        vts = VTS(list(TAGS), os.getenv("VTS_URL", "ws://localhost:8001"))
+        vts.start()
+        vts.ready.wait(70)
     session = uuid.uuid4().hex[:8]
     history = []
 
@@ -165,7 +172,13 @@ def main():
         if not user:
             continue
         if user == "/help":
-            print("/mem 長期記憶　/pending 暫存區　/history 已被取代的記憶　/state 核心狀態　/quit 結束")
+            print("/mem 長期記憶　/pending 暫存區　/history 已被取代的記憶　/state 核心狀態　/hotkeys VTS 對應　/quit 結束")
+            continue
+        if user == "/hotkeys":
+            if vts and not vts.error:
+                print(f"VTS 熱鍵：{vts.hotkeys}\n標籤對應：{vts.mapping}\n（修改 data/vts_hotkeys.json 後重啟生效）")
+            else:
+                print("未連線 VTube Studio（啟動時加 --vts）")
             continue
         if user == "/mem":
             show(mem.dump("fact"), "長期記憶"); continue
@@ -183,6 +196,8 @@ def main():
         def on_tag(tag):
             last[0] = tag
             print(f"〔{tag}〕", end="", flush=True)
+            if vts:
+                vts.trigger(tag)
 
         parser = TagParser(on_tag)
         print("小夜：", end="", flush=True)
@@ -208,6 +223,9 @@ def main():
         summary = llm.complete([{"role": "user", "content": SUMMARY.format(log=text)}])
         mem.add_summary(session, summary.strip(), mem.state())
     writer.q.put(None)
+    if vts:
+        vts.stop()
+        vts.join(3)
     print("掰掰！")
 
 

@@ -10,7 +10,8 @@ A reference spec for building an AI virtual character that **expresses itself th
 | --- | --- |
 | [spec.en.md](spec.en.md) | English |
 | [spec.zh-TW.md](spec.zh-TW.md) | 繁體中文 |
-| [prototype/](prototype/) | Minimal runnable Python prototype (text-only) · 最小可執行原型 |
+| [RESOURCES.en.md](RESOURCES.en.md) · [RESOURCES.zh-TW.md](RESOURCES.zh-TW.md) | Practical resources: projects, libraries, TTS/ASR, memory systems, benchmarks · 實際資源清單 |
+| [prototype/](prototype/) | Minimal runnable Python prototype with optional VTube Studio bridge · 最小可執行原型 |
 
 ## What's inside
 
@@ -19,7 +20,8 @@ A reference spec for building an AI virtual character that **expresses itself th
 - Data flow tying memory and Live2D together
 - What changes when memory spans decades
 - Six open research questions, with a literature deep dive on R6 (hallucination fossilization) and R3 (semantic crowding)
-- A runnable prototype implementing the core memory rules: write gate, hot buffer, supersede-not-delete, entity-first retrieval, background writes
+- A runnable prototype implementing the core memory rules: write gate, hot buffer, supersede-not-delete, entity-first retrieval, background writes, plus an optional VTube Studio hotkey bridge
+- A curated list of verified, practical resources
 
 ## How to use it with an AI
 

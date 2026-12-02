@@ -1,6 +1,6 @@
 # 原型：會記憶的 AI 角色（文字版）
 
-依規格 §1～§4、§9 做的最小可執行版本。目前只有文字介面，表情以〔happy〕這類文字顯示；尚未接 Live2D。
+依規格 §1～§4、§9 做的最小可執行版本。文字對話介面，表情以〔happy〕這類文字顯示；加上 `--vts` 可讓 VTube Studio 裡的 Live2D 模型跟著表情標籤動作。
 
 ## 已實作
 
@@ -17,6 +17,7 @@
 | 提示詞依變動頻率排序 | D7 |
 | 核心狀態（好感度、心情、上次表情）跨對話延續 | §3.4、§4 |
 | 結束時產生對話摘要，下次開場帶入 | §3.2 中期記憶 |
+| 選用：表情標籤觸發 VTube Studio 熱鍵 | §2.2 |
 
 ## 需要什麼
 
@@ -45,6 +46,25 @@ Windows PowerShell 用 `$env:LLM_MODEL="模型名稱"` 設定。
 
 不想接模型、只想看流程：`LLM_MODEL=mock python main.py --debug`
 
+## 連接 VTube Studio（選用）
+
+1. 打開 VTube Studio，載入你的模型。
+2. 在設定中開啟外掛 API（允許 plugins 連線），埠號預設 8001。
+3. 在 VTube Studio 為模型建立熱鍵（例如表情或動作），名稱取成標籤名最省事：`happy`、`sad`、`nod`…（不分大小寫）。
+4. 執行：
+
+```bash
+python main.py --vts
+```
+
+5. 第一次會在 VTube Studio 跳出授權視窗，按「Allow」。之後會記住授權。
+
+**標籤與熱鍵對應**：啟動後會產生 `data/vts_hotkeys.json`。熱鍵名稱與標籤不同時，手動填入對應的熱鍵名稱，重啟即可。輸入 `/hotkeys` 可查看目前模型的熱鍵與對應。
+
+VTube Studio 不在預設埠時，設定 `VTS_URL=ws://localhost:埠號`。連不上時會顯示警告，對話照常進行。
+
+口型同步建議交給 VTube Studio 本身：把 TTS 音訊透過虛擬音訊線（如 VB-CABLE）送進 VTube Studio 的麥克風口型功能，比用 API 逐幀注入參數穩定。
+
 ## 指令
 
 | 指令 | 作用 |
@@ -53,22 +73,24 @@ Windows PowerShell 用 `$env:LLM_MODEL="模型名稱"` 設定。
 | `/pending` | 看暫存區（尚未確認的事實） |
 | `/history` | 看已被取代的舊記憶 |
 | `/state` | 看核心狀態 |
+| `/hotkeys` | 看 VTube Studio 熱鍵與標籤對應 |
 | `/quit` | 結束並寫入摘要 |
 
 加 `--debug` 會顯示每筆記憶的處理結果（pending／promoted／noop）與回覆耗時。
 
 ## 資料位置
 
-全部存在 `data/`：`memory.db`（對話、記憶、摘要）與 `core_state.json`。刪掉這個資料夾就是重置。
+全部存在 `data/`：`memory.db`（對話、記憶、摘要）、`core_state.json`，連過 VTube Studio 還會有 `vts_token.txt` 與 `vts_hotkeys.json`。刪掉這個資料夾就是重置。
 
 ## 已知限制
 
 - 相似度用字元 bigram，簡單但不懂同義詞；正式版建議換成向量或 BM25。
 - 萃取品質取決於模型；小模型可能漏記或格式錯誤（格式錯誤時該輪不寫入）。
-- 尚未實作：離線鞏固、矛盾稽核、Live2D／VTube Studio 連接。
+- 尚未實作：離線鞏固、矛盾稽核、語音輸入輸出。
+- VTube Studio 連接已用模擬伺服器測試通訊流程，尚未在真實 VTube Studio 上驗證。
 
 ## 下一步建議
 
-1. 接 VTube Studio：把〔標籤〕對應到 `HotkeyTriggerRequest`。
-2. 接 TTS 與語音辨識，變成語音對話。
-3. 加夜間鞏固任務（§9.4-4）與矛盾稽核（§9.2-6）。
+1. 接 TTS 與語音辨識，變成語音對話（選擇見 `RESOURCES.zh-TW.md`）。
+2. 加夜間鞏固任務（§9.4-4）與矛盾稽核（§9.2-6）。
+3. 用 LoCoMo 或 LongMemEval 評測記憶品質。
